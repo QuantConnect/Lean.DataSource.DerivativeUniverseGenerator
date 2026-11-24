@@ -68,6 +68,9 @@ namespace QuantConnect.DataSource.DerivativeUniverseGenerator
             foreach (var resolution in SymbolSourceResolutions)
             {
                 var zipFileNames = GetZipFileNames(_processingDate, resolution);
+                // A canonical can have several zip files for the same resolution (e.g. quote, trade and open interest),
+                // in which case its chain is the union of the contracts found in all of them
+                var resolutionSymbols = new Dictionary<Symbol, HashSet<Symbol>>();
 
                 foreach (var zipFileName in zipFileNames)
                 {
@@ -86,8 +89,17 @@ namespace QuantConnect.DataSource.DerivativeUniverseGenerator
                     var symbols = GetSymbolsFromZipEntryNames(zipFileName, canonicalSymbol, resolution);
                     if (symbols != null && symbols.Count > 0)
                     {
-                        result[canonicalSymbol] = symbols;
+                        if (!resolutionSymbols.TryGetValue(canonicalSymbol, out var chain))
+                        {
+                            resolutionSymbols[canonicalSymbol] = chain = new HashSet<Symbol>();
+                        }
+                        chain.UnionWith(symbols);
                     }
+                }
+
+                foreach (var (canonicalSymbol, chain) in resolutionSymbols)
+                {
+                    result[canonicalSymbol] = OrderSymbols(chain, canonicalSymbol.SecurityType).ToList();
                 }
             }
 

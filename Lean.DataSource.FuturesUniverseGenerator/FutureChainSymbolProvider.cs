@@ -43,6 +43,9 @@ namespace QuantConnect.DataSource.FuturesUniverseGenerator
             : base(dataCacheProvider, processingDate, securityType, market, dataFolderRoot)
         {
             _market = market;
+            // A futures contract belongs to the chain if it has quotes, trades or open interest on the processing date,
+            // so a contract that carries open interest but had no bar that day is not left out
+            _symbolsDataTickTypes = new[] { TickType.Quote, TickType.Trade, TickType.OpenInterest };
 
             if (Config.TryGetValue<string>("futures-chain-provider", out var futuresChainProviderStr) &&
                 !string.IsNullOrEmpty(futuresChainProviderStr))
@@ -137,12 +140,11 @@ namespace QuantConnect.DataSource.FuturesUniverseGenerator
                 var basePath = Path.Combine(_dataSourceFolder, resolution.ResolutionToLower());
                 var dateStr = date.ToString("yyyyMMdd");
 
+                // Every available tick type file is returned so the chain is the union of all their contracts
                 return Directory.EnumerateDirectories(basePath)
-                    .Select(directory => tickTypesLower
+                    .SelectMany(directory => tickTypesLower
                         .Select(tickTypeLower => Path.Combine(directory, $"{dateStr}_{tickTypeLower}.zip"))
-                        .Where(fileName => File.Exists(fileName))
-                        .FirstOrDefault())
-                    .Where(fileName => fileName != null);
+                        .Where(fileName => File.Exists(fileName)));
             }
             // Support for resolutions higher than minute, just for Lean local repo data generation
             else

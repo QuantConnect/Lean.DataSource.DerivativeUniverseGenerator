@@ -52,8 +52,9 @@ namespace QuantConnect.DataSource.FuturesUniverseGenerator
         /// </summary>
         public override string ToCsv()
         {
-            // Use Lean's FutureUniverse class to generate the CSV to avoid writing/reading mistakes
-            return FutureUniverse.ToCsv(Symbol, Open, High, Low, Close, Volume, OpenInterest);
+            // Use Lean's FutureUniverse class to generate the CSV to avoid writing/reading mistakes.
+            // A contract without open interest data on the processing date is written with zero open interest
+            return FutureUniverse.ToCsv(Symbol, Open, High, Low, Close, Volume, OpenInterest ?? 0m);
         }
 
         /// <summary>
