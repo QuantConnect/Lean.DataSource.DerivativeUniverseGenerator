@@ -54,27 +54,40 @@ namespace QuantConnect.DataSource.DerivativeUniverseGeneratorTests
         }
 
         [Test]
-        public void ChainIncludesContractsFromQuoteTradeAndOpenInterestFiles()
+        public void ChainIncludesQuoteAndOpenInterestContracts()
         {
+            // 202702 only has quotes and 202907 only carries open interest; 202701 is in every file
             WriteMinuteZip(TickType.Quote, "202701", "202702");
-            // 202703 only traded, 202907 only carries open interest: neither has a quote bar on the processing date
+            // the trade file is only read when there is no quote file, so 202703 (trades, no quotes, no open interest) is left out as before
             WriteMinuteZip(TickType.Trade, "202701", "202703");
-            WriteMinuteZip(TickType.OpenInterest, "202701", "202702", "202703", "202907");
-
-            var chain = GetChain();
-
-            CollectionAssert.AreEqual(new[] { "202701", "202702", "202703", "202907" }, chain.Select(GetContractMonth).ToList());
-        }
-
-        [Test]
-        public void ChainIncludesOpenInterestOnlyContractsWhenThereIsNoQuoteFile()
-        {
-            WriteMinuteZip(TickType.Trade, "202701");
             WriteMinuteZip(TickType.OpenInterest, "202701", "202907");
 
             var chain = GetChain();
 
-            CollectionAssert.AreEqual(new[] { "202701", "202907" }, chain.Select(GetContractMonth).ToList());
+            CollectionAssert.AreEqual(new[] { "202701", "202702", "202907" }, chain.Select(GetContractMonth).ToList());
+        }
+
+        [Test]
+        public void ChainIncludesTradeAndOpenInterestContractsWhenThereIsNoQuoteFile()
+        {
+            // 202703 only has trades and 202907 only carries open interest; 202701 is in both files
+            WriteMinuteZip(TickType.Trade, "202701", "202703");
+            WriteMinuteZip(TickType.OpenInterest, "202701", "202907");
+
+            var chain = GetChain();
+
+            CollectionAssert.AreEqual(new[] { "202701", "202703", "202907" }, chain.Select(GetContractMonth).ToList());
+        }
+
+        [Test]
+        public void ChainIsUnchangedWithoutAnOpenInterestFile()
+        {
+            WriteMinuteZip(TickType.Quote, "202701", "202702");
+            WriteMinuteZip(TickType.Trade, "202701", "202703");
+
+            var chain = GetChain();
+
+            CollectionAssert.AreEqual(new[] { "202701", "202702" }, chain.Select(GetContractMonth).ToList());
         }
 
         [Test]
