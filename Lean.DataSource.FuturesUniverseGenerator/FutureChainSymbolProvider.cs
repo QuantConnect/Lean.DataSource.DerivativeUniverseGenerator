@@ -137,12 +137,19 @@ namespace QuantConnect.DataSource.FuturesUniverseGenerator
                 var basePath = Path.Combine(_dataSourceFolder, resolution.ResolutionToLower());
                 var dateStr = date.ToString("yyyyMMdd");
 
+                var openInterestLower = TickType.OpenInterest.TickTypeToLower();
+
+                // The quote file (or the trade file when there is no quote file) plus the day's open interest file,
+                // so a contract that carries open interest but had no bar that day is not left out of the chain
                 return Directory.EnumerateDirectories(basePath)
-                    .Select(directory => tickTypesLower
-                        .Select(tickTypeLower => Path.Combine(directory, $"{dateStr}_{tickTypeLower}.zip"))
-                        .Where(fileName => File.Exists(fileName))
-                        .FirstOrDefault())
-                    .Where(fileName => fileName != null);
+                    .SelectMany(directory => new[]
+                        {
+                            tickTypesLower
+                                .Select(tickTypeLower => Path.Combine(directory, $"{dateStr}_{tickTypeLower}.zip"))
+                                .FirstOrDefault(fileName => File.Exists(fileName)),
+                            Path.Combine(directory, $"{dateStr}_{openInterestLower}.zip")
+                        }
+                        .Where(fileName => fileName != null && File.Exists(fileName)));
             }
             // Support for resolutions higher than minute, just for Lean local repo data generation
             else
