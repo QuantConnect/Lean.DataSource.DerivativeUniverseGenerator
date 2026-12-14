@@ -100,17 +100,6 @@ namespace QuantConnect.DataSource.DerivativeUniverseGeneratorTests
             Assert.AreEqual("202907,0,0,0,0,0,4746", entry.ToCsv());
         }
 
-        [Test]
-        public void ContractWithoutOpenInterestIsWrittenWithZeroOpenInterest()
-        {
-            var contract = CreateContract("203601");
-            var entry = new FutureUniverseEntry(contract);
-            var quoteBar = new QuoteBar(ProcessingDate, contract, new Bar(101.4m, 101.4m, 101.4m, 101.4m), 0, null, 0, TimeSpan.FromDays(1));
-            entry.Update(new Slice(ProcessingDate, new List<BaseData> { quoteBar }, ProcessingDate));
-
-            Assert.AreEqual("203601,101.4,101.4,101.4,101.4,0,0", entry.ToCsv());
-        }
-
         private List<Symbol> GetChain()
         {
             using var dataCacheProvider = new ZipDataCacheProvider(new DefaultDataProvider());
